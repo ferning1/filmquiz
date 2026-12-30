@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Filmquiz</title>
+<meta name="theme-color" content="#3b0e17">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --velvet:#4a1520; --velvet-d:#2e0b12; --brass:#c9a04a; --brass-l:#e6c77d;
+  --ink:#14110f; --paper:#efe2c4; --paper-d:#d9c79f;
+  --ok:#2f6b4a; --bad:#9b2c2c; --accent:#1f4d3a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  font:400 18px/1.45 "Atkinson Hyperlegible",system-ui,sans-serif;color:var(--paper);
+  background:
+    radial-gradient(ellipse 120% 60% at 50% -10%,rgba(201,160,74,.18),transparent 60%),
+    repeating-linear-gradient(90deg,var(--velvet-d) 0,var(--velvet) 34px,#5c1d29 52px,var(--velvet) 70px,var(--velvet-d) 104px);
+  background-color:var(--velvet);
+  padding:max(14px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom));
+}
+main{max-width:480px;margin:0 auto;display:grid;gap:18px}
+
+/* Skylten */
+.marquee{justify-self:center;text-align:center;padding:14px 26px 12px;border:3px solid var(--brass);border-radius:10px;
+  background:var(--ink);position:relative;margin-top:4px}
+.marquee::before,.marquee::after{content:"";position:absolute;left:10px;right:10px;height:6px;
+  background:radial-gradient(circle,var(--brass-l) 0 2.4px,transparent 3px) 0 0/16px 6px repeat-x}
+.marquee::before{top:-12px}.marquee::after{bottom:-12px}
+.marquee h1{margin:0;font:900 44px/0.9 "Big Shoulders Display",sans-serif;letter-spacing:.04em;color:var(--paper)}
+.marquee p{margin:4px 0 0;font:700 15px/1 "Big Shoulders Display",sans-serif;letter-spacing:.12em;color:var(--brass)}
+.marquee.small{padding:8px 18px 6px}.marquee.small h1{font-size:28px}.marquee.small p{display:none}
+
+h2{margin:0;font:900 34px/1 "Big Shoulders Display",sans-serif;letter-spacing:.02em}
+.lede{margin:0;opacity:.85}
+
+/* Biljetten */
+.ticket{display:grid;grid-template-columns:1fr 84px;background:var(--paper);color:var(--ink);border-radius:12px;
+  position:relative;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35));
+  -webkit-mask:radial-gradient(circle 11px at calc(100% - 84px) 0,#0000 98%,#000) top/100% 51% no-repeat,
+               radial-gradient(circle 11px at calc(100% - 84px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+          mask:radial-gradient(circle 11px at calc(100% - 84px) 0,#0000 98%,#000) top/100% 51% no-repeat,
+               radial-gradient(circle 11px at calc(100% - 84px) 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.ticket .body{padding:18px 18px 20px}
+.ticket .stub{border-left:2px dashed var(--paper-d);display:grid;align-content:center;justify-items:center;gap:2px;padding:12px 4px;text-align:center}
+.stub b{font:900 40px/0.9 "Big Shoulders Display",sans-serif}
+.stub span{font:700 14px/1.1 "Big Shoulders Display",sans-serif;letter-spacing:.08em;color:#6b5a3a}
+.ticket .kicker{margin:0 0 6px;font:700 16px/1 "Big Shoulders Display",sans-serif;letter-spacing:.08em;color:var(--accent)}
+.ticket .q{margin:0;font-weight:700;font-size:22px;line-height:1.3}
+
+/* Serieval */
+.serie{all:unset;cursor:pointer;display:block;border-radius:12px}
+.serie .ticket .body{padding:20px 18px}
+.serie h3{margin:0;font:900 32px/1 "Big Shoulders Display",sans-serif;color:var(--accent)}
+.serie p{margin:6px 0 0;font-size:16px;color:#4a3f2c}
+.serie:focus-visible{outline:3px solid var(--brass-l);outline-offset:4px}
+.serie:active .ticket{transform:translateY(2px)}
+
+/* Knappar */
+.btn{font:700 19px/1 "Atkinson Hyperlegible",sans-serif;border:0;border-radius:999px;min-height:54px;padding:16px 26px;
+  background:var(--brass);color:var(--ink);cursor:pointer;width:100%}
+.btn.ghost{background:none;color:var(--brass-l);border:2px solid var(--brass)}
+.btn:focus-visible,.alt:focus-visible,.step:focus-visible,input:focus-visible{outline:3px solid var(--paper);outline-offset:3px}
+.btn[disabled]{opacity:.5;cursor:wait}
+.row{display:flex;gap:10px}.row .btn{flex:1}
+
+/* Lag */
+.stepper{display:flex;align-items:center;justify-content:center;gap:18px}
+.step{width:56px;height:56px;border-radius:50%;border:2px solid var(--brass);background:none;color:var(--brass-l);font:900 30px/1 "Big Shoulders Display",sans-serif;cursor:pointer}
+.count{font:900 64px/1 "Big Shoulders Display",sans-serif;min-width:1.2em;text-align:center}
+.names{display:grid;gap:10px}
+.names label{display:grid;grid-template-columns:56px 1fr;align-items:center;gap:10px;font:700 16px "Big Shoulders Display",sans-serif;letter-spacing:.06em;color:var(--brass-l)}
+input{font:700 18px "Atkinson Hyperlegible",sans-serif;padding:12px 14px;border-radius:10px;border:0;background:var(--paper);color:var(--ink);min-height:50px;width:100%}
+
+/* Tur */
+.turn{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.turn h2{color:var(--paper)}
+.turn small{font:700 16px "Big Shoulders Display",sans-serif;letter-spacing:.08em;color:var(--brass-l);white-space:nowrap}
+
+/* Klipp */
+.screen{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#000;border:3px solid var(--ink)}
+.screen #yt,.screen iframe{position:absolute;left:0;width:100%;height:200%;top:-50%;border:0;pointer-events:none}
+.cover{position:absolute;inset:0;background:#000;display:grid;place-items:center;text-align:center;padding:10px;color:var(--brass-l);
+  font:900 26px/1.1 "Big Shoulders Display",sans-serif;letter-spacing:.04em;transition:opacity .4s;cursor:pointer;border:0;width:100%}
+.cover.off{opacity:0;pointer-events:none}
+.clipbar{display:grid;gap:10px}
+
+/* Svar */
+.alts{display:grid;gap:10px}
+.alt{display:flex;align-items:center;gap:12px;text-align:left;width:100%;min-height:58px;padding:12px 16px;border-radius:12px;cursor:pointer;
+  border:2px solid var(--brass);background:rgba(20,17,15,.55);color:var(--paper);font:700 18px/1.25 "Atkinson Hyperlegible",sans-serif}
+.alt i{font:900 22px/1 "Big Shoulders Display",sans-serif;font-style:normal;color:var(--brass-l);width:1em;flex:none}
+.alt.ok{background:var(--ok);border-color:#7fc6a0}.alt.bad{background:var(--bad);border-color:#e59a9a}
+.alt.dim{opacity:.45}
+.alt[disabled]{cursor:default}
+.verdict{display:grid;gap:8px;padding:16px 18px;border-radius:12px;background:var(--ink);border-left:6px solid var(--brass)}
+.verdict.ok{border-color:#7fc6a0}.verdict.bad{border-color:#e59a9a}
+.verdict b{font:900 30px/1 "Big Shoulders Display",sans-serif}
+.verdict p{margin:0}
+
+/* Ställning */
+.board{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.board li{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:10px;padding:12px 16px;border-radius:10px;background:rgba(20,17,15,.6)}
+.board li:first-child{background:var(--paper);color:var(--ink)}
+.board .pl{font:900 24px/1 "Big Shoulders Display",sans-serif;color:var(--brass)}
+.board .pt{font:900 30px/1 "Big Shoulders Display",sans-serif}
+.winner{text-align:center;display:grid;gap:6px}
+.winner .crown{font:900 18px "Big Shoulders Display",sans-serif;letter-spacing:.14em;color:var(--brass-l)}
+.winner h2{font-size:52px;color:var(--paper)}
+
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="marquee" id="sign"><h1>FILMQUIZ</h1><p>KÄNDA FILMSERIER</p></header>
+
+  <!-- 1. Välj serie -->
+  <section id="vStart" hidden>
+    <div style="display:grid;gap:16px">
+      <p class="lede">Välj en filmserie. 1–6 lag turas om att svara på samma mobil – frågorna blir svårare för varje varv.</p>
+      <div id="serier" style="display:grid;gap:14px"></div>
+    </div>
+  </section>
+
+  <!-- 2. Lag -->
+  <section id="vLag" hidden>
+    <div style="display:grid;gap:18px">
+      <h2 id="lagRubrik">Hur många lag?</h2>
+      <div class="stepper">
+        <button class="step" id="minus" aria-label="Färre lag">−</button>
+        <div class="count" id="antal" aria-live="polite">2</div>
+        <button class="step" id="plus" aria-label="Fler lag">+</button>
+      </div>
+      <p class="lede" id="antalInfo"></p>
+      <div class="names" id="names"></div>
+      <button class="btn" id="starta">Starta quizet</button>
+      <button class="btn ghost" id="tillbaka">Byt filmserie</button>
+    </div>
+  </section>
+
+  <!-- 3. Fråga -->
+  <section id="vFraga" hidden>
+    <div style="display:grid;gap:16px">
+      <div class="turn"><h2 id="turLag"></h2><small id="turNr"></small></div>
+
+      <div class="clipbar" id="clipbar" hidden>
+        <p class="lede" id="clipHint">Klippfråga! Titta noga – frågan kommer när klippet är slut.</p>
+        <div class="screen"><div id="yt"></div><button class="cover" id="cover">Tryck för att spela klippet</button></div>
+        <button class="btn ghost" id="replay" hidden>Se klippet igen</button>
+        <button class="btn ghost" id="skipClip" hidden>Visa frågan utan klipp</button>
+      </div>
+
+      <article class="ticket" id="qCard">
+        <div class="body"><p class="kicker" id="qKick"></p><p class="q" id="qText"></p></div>
+        <div class="stub"><span>RAD</span><b id="qRad"></b><span id="qPts"></span></div>
+      </article>
+
+      <div class="alts" id="alts"></div>
+      <div class="verdict" id="verdict" hidden><b id="vHead"></b><p id="vText"></p></div>
+      <button class="btn" id="nasta" hidden>Nästa</button>
+    </div>
+  </section>
+
+  <!-- 4. Ställning -->
+  <section id="vStall" hidden>
+    <div style="display:grid;gap:16px">
+      <h2 id="stallRubrik">Ställning</h2>
+      <p class="lede" id="stallInfo"></p>
+      <ol class="board" id="board"></ol>
+      <button class="btn" id="fortsatt">Fortsätt</button>
+    </div>
+  </section>
+
+  <!-- 5. Slut -->
+  <section id="vSlut" hidden>
+    <div style="display:grid;gap:18px">
+      <div class="winner"><span class="crown" id="crown">VINNARE</span><h2 id="vinnare"></h2></div>
+      <ol class="board" id="slutBoard"></ol>
+      <button class="btn" id="igen">Spela igen med samma lag</button>
+      <button class="btn ghost" id="nytt">Nytt quiz</button>
+    </div>
+  </section>
+
+  <pre id="testout" hidden></pre>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const VIEWS = ['vStart', 'vLag', 'vFraga', 'vStall', 'vSlut'];
+  const PER = { 1: 15, 2: 8, 3: 5, 4: 4, 5: 3, 6: 3 };          // frågor per lag
+  const NAMN = ['Popcornen', 'Första raden', 'Eftertexterna', 'Pausen', 'Slutscenen', 'Biljetterna'];
+  const KEY = 'filmquiz.v1';
+  const NIVA = { 1: 'Lätt', 2: 'Medel', 3: 'Svår' };
+
+  let serier = [], bank = null, S = null, view = 'vStart', antal = 2;
+
+  const dec = b => new TextDecoder().decode(Uint8Array.from(atob(b.trim()), c => c.charCodeAt(0)));
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify({ S, view })); } catch (e) {} };
+  const pts = n => n + (n === 1 ? ' poäng' : ' poäng');
+
+  function show(v) {
+    view = v;
+    VIEWS.forEach(x => $(x).hidden = x !== v);
+    $('sign').classList.toggle('small', v !== 'vStart');
+    window.scrollTo(0, 0);
+    save();
+  }
+
+  async function loadBank(id) {
+    const t = await (await fetch('fragor/' + id + '.json', { cache: 'no-store' })).text();
+    return JSON.parse(dec(t));
+  }
+  function serie() { return serier.find(s => s.id === S.serie) || {}; }
+  function accent() { document.documentElement.style.setProperty('--accent', serie().accent || '#1f4d3a'); }
+
+  // ---------- Plan: varje lag får lika många frågor, varven går lätt → medel → svår ----------
+  function makePlan(n, bank) {
+    const per = PER[n], plan = [];
+    for (let r = 0; r < per; r++) {
+      const niva = 1 + Math.floor(3 * r / per);
+      for (let l = 0; l < n; l++) plan.push({ lag: l, niva });
+    }
+    for (const niva of [1, 2, 3]) {
+      const items = plan.filter(p => p.niva === niva), k = items.length;
+      const idx = bank.map((q, i) => i).filter(i => bank[i].niva === niva);
+      const clips = shuffle(idx.filter(i => bank[i].klipp)), text = shuffle(idx.filter(i => !bank[i].klipp));
+      const nc = Math.min(clips.length, Math.round(k / 3), k);
+      let chosen = [...clips.slice(0, nc), ...text.slice(0, k - nc)];
+      if (chosen.length < k) chosen = chosen.concat(clips.slice(nc, nc + k - chosen.length));
+      shuffle(chosen);
+      items.forEach((p, j) => { p.q = chosen[j]; p.ord = shuffle([0, 1, 2, 3]); });
+    }
+    return plan;
+  }
+
+  function newGame(names) {
+    S = { serie: S.serie, lag: names.map(n => ({ namn: n, p: 0 })), plan: makePlan(names.length, bank), i: 0, svar: null, sett: false };
+    renderFraga(); show('vFraga');
+  }
+
+  // ---------- Start ----------
+  function renderStart() {
+    $('serier').innerHTML = '';
+    serier.forEach(s => {
+      const b = document.createElement('button');
+      b.className = 'serie';
+      b.style.setProperty('--accent', s.accent);
+      b.innerHTML = `<div class="ticket"><div class="body"><h3></h3><p></p></div><div class="stub"><span>FRÅGOR</span><b></b><span>ST</span></div></div>`;
+      b.querySelector('h3').textContent = s.namn;
+      b.querySelector('p').textContent = s.info;
+      b.querySelector('b').textContent = s.antal;
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        try { bank = await loadBank(s.id); } catch (e) { b.disabled = false; return alert('Kunde inte ladda frågorna. Kontrollera internet och försök igen.'); }
+        S = { serie: s.id }; accent(); renderLag(); show('vLag'); b.disabled = false;
+      });
+      $('serier').appendChild(b);
+    });
+  }
+
+  // ---------- Lag ----------
+  function renderLag() {
+    $('antal').textContent = antal;
+    $('lagRubrik').textContent = serie().namn + ' – hur många lag?';
+    $('antalInfo').textContent = antal === 1
+      ? 'Ett lag: 15 frågor, försök slå ert eget rekord.'
+      : `Varje lag får ${PER[antal]} frågor (${PER[antal] * antal} totalt). Lätt ger 1 poäng, medel 2 och svår 3.`;
+    const old = [...$('names').querySelectorAll('input')].map(i => i.value);
+    $('names').innerHTML = '';
+    for (let i = 0; i < antal; i++) {
+      const l = document.createElement('label');
+      l.innerHTML = `<span>LAG ${i + 1}</span><input maxlength="20" autocomplete="off">`;
+      l.querySelector('input').value = old[i] || NAMN[i];
+      $('names').appendChild(l);
+    }
+  }
+  $('minus').addEventListener('click', () => { if (antal > 1) { antal--; renderLag(); } });
+  $('plus').addEventListener('click', () => { if (antal < 6) { antal++; renderLag(); } });
+  $('tillbaka').addEventListener('click', () => show('vStart'));
+  $('starta').addEventListener('click', () => {
+    const names = [...$('names').querySelectorAll('input')].map((i, k) => i.value.trim() || NAMN[k]);
+    ensurePlayer();
+    newGame(names);
+  });
+
+  // ---------- Fråga ----------
+  function renderFraga() {
+    const p = S.plan[S.i], q = bank[p.q], lag = S.lag[p.lag];
+    $('turLag').textContent = S.lag.length > 1 ? lag.namn : 'Fråga ' + (S.i + 1);
+    $('turNr').textContent = S.lag.length > 1 ? `FRÅGA ${S.i + 1} AV ${S.plan.length}` : `AV ${S.plan.length}`;
+    $('qKick').textContent = (q.klipp ? 'KLIPPFRÅGA · ' : '') + NIVA[p.niva].toUpperCase();
+    $('qText').textContent = q.q;
+    $('qRad').textContent = p.niva;
+    $('qPts').textContent = pts(p.niva).toUpperCase();
+
+    const visaKlipp = !!q.klipp;
+    $('clipbar').hidden = !visaKlipp;
+    const låst = visaKlipp && !S.sett && S.svar === null;      // svaren visas först när klippet är sett
+    $('qCard').hidden = låst; $('alts').hidden = låst;
+    if (visaKlipp) prepClip(q.klipp);
+
+    $('alts').innerHTML = '';
+    p.ord.forEach((idx, k) => {
+      const b = document.createElement('button');
+      b.className = 'alt';
+      b.innerHTML = `<i>${'ABCD'[k]}</i><span></span>`;
+      b.querySelector('span').textContent = q.alt[idx];
+      b.dataset.idx = idx;
+      b.addEventListener('click', () => answer(idx));
+      $('alts').appendChild(b);
+    });
+    $('verdict').hidden = true; $('nasta').hidden = true;
+    if (S.svar !== null) markAnswer();
+  }
+
+  function answer(idx) {
+    if (S.svar !== null) return;
+    const p = S.plan[S.i], q = bank[p.q];
+    S.svar = idx;
+    if (idx === q.ratt) S.lag[p.lag].p += p.niva;
+    stopClip();
+    markAnswer(); save();
+  }
+
+  function markAnswer() {
+    const p = S.plan[S.i], q = bank[p.q], ok = S.svar === q.ratt;
+    $('qCard').hidden = false; $('alts').hidden = false;
+    [...$('alts').children].forEach(b => {
+      const i = +b.dataset.idx;
+      b.disabled = true;
+      b.classList.toggle('ok', i === q.ratt);
+      b.classList.toggle('bad', i === S.svar && !ok);
+      b.classList.toggle('dim', i !== q.ratt && i !== S.svar);
+    });
+    $('verdict').className = 'verdict ' + (ok ? 'ok' : 'bad');
+    $('vHead').textContent = ok ? `Rätt! +${pts(p.niva)}` : 'Fel';
+    $('vText').textContent = (ok ? '' : 'Rätt svar: ' + q.alt[q.ratt] + '. ') + (q.forkl || '');
+    $('verdict').hidden = false;
+    const sista = S.i === S.plan.length - 1;
+    const varvSlut = S.lag.length > 1 && (S.i + 1) % S.lag.length === 0;
+    $('nasta').textContent = sista ? 'Se resultatet' : varvSlut ? 'Visa ställningen' : 'Nästa lag: ' + S.lag[S.plan[S.i + 1].lag].namn;
+    if (S.lag.length === 1 && !sista) $('nasta').textContent = 'Nästa fråga';
+    $('nasta').hidden = false;
+    $('verdict').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function next() {
+    const varvSlut = S.lag.length > 1 && (S.i + 1) % S.lag.length === 0;
+    S.i++; S.svar = null; S.sett = false;
+    if (S.i >= S.plan.length) return renderSlut();
+    if (varvSlut) return renderStall();
+    renderFraga(); show('vFraga');
+  }
+  $('nasta').addEventListener('click', next);
+
+  // ---------- Ställning / slut ----------
+  function board(el) {
+    el.innerHTML = '';
+    [...S.lag].sort((a, b) => b.p - a.p).forEach((l, k) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span class="pl">${k + 1}</span><span class="nm"></span><span class="pt">${l.p}</span>`;
+      li.querySelector('.nm').textContent = l.namn;
+      el.appendChild(li);
+    });
+  }
+  function renderStall() {
+    const varv = S.i / S.lag.length, tot = S.plan.length / S.lag.length;
+    $('stallRubrik').textContent = `Efter varv ${varv} av ${tot}`;
+    const nastaNiva = S.plan[S.i].niva;
+    $('stallInfo').textContent = nastaNiva > S.plan[S.i - 1].niva
+      ? `Nu blir det svårare: nästa varv är ${NIVA[nastaNiva].toLowerCase()} – ${pts(nastaNiva)} per rätt svar.`
+      : `Nästa varv: ${NIVA[nastaNiva].toLowerCase()}, ${pts(nastaNiva)} per rätt svar.`;
+    board($('board')); show('vStall');
+  }
+  $('fortsatt').addEventListener('click', () => { renderFraga(); show('vFraga'); });
+
+  function renderSlut() {
+    const max = Math.max(...S.lag.map(l => l.p));
+    const top = S.lag.filter(l => l.p === max);
+    if (S.lag.length === 1) {
+      const möjligt = S.plan.reduce((s, p) => s + p.niva, 0);
+      $('crown').textContent = 'RESULTAT';
+      $('vinnare').textContent = `${max} av ${möjligt} poäng`;
+    } else {
+      $('crown').textContent = top.length > 1 ? 'DELAD SEGER' : 'VINNARE';
+      $('vinnare').textContent = top.map(l => l.namn).join(' & ');
+    }
+    board($('slutBoard')); show('vSlut');
+  }
+  $('igen').addEventListener('click', () => newGame(S.lag.map(l => l.namn)));
+  $('nytt').addEventListener('click', () => { S = null; show('vStart'); });
+
+  // ---------- Klippspelare (samma skydd som Movie Star: beskuren ram + svart täcke) ----------
+  let loadWatch = null, player = null, ytReady = false, clip = null, poll = null, watch = null, cued = null;
+  function ensurePlayer() {
+    if (player || window.__noYT) return;
+    window.onYouTubeIframeAPIReady = () => {
+      player = new YT.Player('yt', {
+        width: '100%', height: '100%',
+        playerVars: { controls: 0, rel: 0, playsinline: 1, disablekb: 1, iv_load_policy: 3, fs: 0, modestbranding: 1 },
+        events: { onReady: () => { ytReady = true; if (clip) cue(); }, onStateChange: onState, onError: onClipError }
+      });
+    };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  }
+  function cover(txt, on = true) { $('cover').textContent = txt; $('cover').classList.toggle('off', !on); }
+  function prepClip(k) {
+    clip = k; clearInterval(poll); clearTimeout(watch);
+    $('replay').hidden = !(S.sett || S.svar !== null); $('skipClip').hidden = true;
+    $('clipHint').hidden = S.sett || S.svar !== null;
+    clearTimeout(loadWatch);
+    loadWatch = setTimeout(() => { if (!ytReady && !S.sett && S.svar === null) { cover('Klippet laddar inte'); $('skipClip').hidden = false; } }, 8000);
+    cover(S.sett || S.svar !== null ? 'Se klippet igen' : (ytReady ? 'Tryck för att spela klippet' : 'Laddar klippet …'));
+    if (ytReady) cue();
+  }
+  function cue() {
+    if (cued === clip) return;
+    cued = clip;
+    try { player.cueVideoById({ videoId: clip.v, startSeconds: clip.s || 0, endSeconds: clip.e }); } catch (e) {}
+    if (!S.sett && S.svar === null) cover('Tryck för att spela klippet');
+  }
+  function play() {
+    if (!ytReady || !clip) return;
+    cover('Tystnad, tagning …');
+    $('replay').hidden = true;
+    try { player.seekTo(clip.s || 0, true); player.playVideo(); } catch (e) {}
+    clearTimeout(watch);
+    watch = setTimeout(() => { if (!poll) { cover('Startar inte? Tryck här'); $('skipClip').hidden = false; } }, 7000);
+  }
+  function stopClip() { clearInterval(poll); poll = null; clearTimeout(watch); try { player && player.pauseVideo(); } catch (e) {} }
+  function endClip() {
+    stopClip();
+    cover('Slut – vad är svaret?');
+    S.sett = true; save();
+    $('replay').hidden = false; $('skipClip').hidden = true; $('clipHint').hidden = true;
+    $('qCard').hidden = false; $('alts').hidden = false;
+    $('qCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function onState(e) {
+    const st = YT.PlayerState;
+    if (e.data === st.PLAYING && !poll) {
+      clearTimeout(watch);
+      setTimeout(() => { if (poll) $('cover').classList.add('off'); }, 700);
+      poll = setInterval(() => { try { if (clip.e && player.getCurrentTime() >= clip.e) endClip(); } catch (e) {} }, 200);
+    } else if (e.data === st.PLAYING) $('cover').classList.add('off');
+    else if (e.data === st.PAUSED && poll) cover('Pausad – tryck för att fortsätta');
+    else if (e.data === st.ENDED && poll) endClip();
+  }
+  function onClipError() {
+    // Klippet går inte att spela: byt till en vanlig fråga på samma nivå så att quizet fortsätter.
+    stopClip(); cued = null;
+    if (!S || view !== 'vFraga' || S.svar !== null) return;
+    const p = S.plan[S.i], used = new Set(S.plan.map(x => x.q));
+    const ers = bank.map((q, i) => i).filter(i => !used.has(i) && bank[i].niva === p.niva && !bank[i].klipp);
+    if (!ers.length) { S.sett = true; renderFraga(); return; }
+    p.q = ers[Math.floor(Math.random() * ers.length)]; p.ord = shuffle([0, 1, 2, 3]);
+    renderFraga(); save();
+  }
+  $('cover').addEventListener('click', () => {
+    if (poll && !$('cover').classList.contains('off')) { try { player.playVideo(); } catch (e) {} return; }
+    play();
+  });
+  $('replay').addEventListener('click', play);
+  $('skipClip').addEventListener('click', endClip);
+
+  // ---------- Testläge: ?test spelar igenom alla lagstorlekar och kontrollerar reglerna ----------
+  function selfTest() {
+    const res = [];
+    for (let n = 1; n <= 6; n++) for (let run = 0; run < 30; run++) {
+      const plan = makePlan(n, bank), lag = Array.from({ length: n }, () => ({ p: 0, cnt: 0, facit: 0 }));
+      const fel = [];
+      plan.forEach((p, i) => {
+        const q = bank[p.q];
+        if (!q || q.niva !== p.niva) fel.push('fel nivå ' + i);
+        if (i && plan[i - 1].niva > p.niva) fel.push('nivå sjunker ' + i);
+        if (p.lag !== i % n) fel.push('fel turordning ' + i);
+        const svar = p.ord[Math.floor(Math.random() * 4)];
+        lag[p.lag].cnt++;
+        if (svar === q.ratt) { lag[p.lag].p += p.niva; lag[p.lag].facit += p.niva; }
+      });
+      if (new Set(plan.map(p => p.q)).size !== plan.length) fel.push('dubblettfråga');
+      if (new Set(lag.map(l => l.cnt)).size !== 1) fel.push('ojämnt antal frågor');
+      const klipp = plan.filter(p => bank[p.q].klipp).length;
+      if (run === 0) res.push({ lag: n, fragor: plan.length, perLag: lag[0].cnt, klipp, nivaer: plan.map(p => p.niva).join(''), fel });
+      else if (fel.length) res.push({ lag: n, run, fel });
+    }
+    $('testout').hidden = false;
+    $('testout').textContent = JSON.stringify(res);
+  }
+
+  // ---------- Start ----------
+  async function boot() {
+    try { serier = await (await fetch('serier.json', { cache: 'no-store' })).json(); }
+    catch (e) { $('serier').textContent = 'Kunde inte ladda filmserierna. Kontrollera internet och ladda om sidan.'; show('vStart'); return; }
+    renderStart();
+    const qs = new URLSearchParams(location.search);
+    if (qs.has('test')) { bank = await loadBank(qs.get('test') || serier[0].id); return selfTest(); }
+    let saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
+    if (saved && saved.S && saved.S.serie && saved.view !== 'vStart') {
+      try {
+        bank = await loadBank(saved.S.serie); S = saved.S; accent();
+        if (saved.view === 'vLag' || !S.plan) { renderLag(); return show('vLag'); }
+        ensurePlayer();
+        if (saved.view === 'vStall') return renderStall();
+        if (saved.view === 'vSlut') return renderSlut();
+        renderFraga(); return show('vFraga');
+      } catch (e) {}
+    }
+    show('vStart');
+  }
+  boot();
+}
+</script>
+</body>
+</html>
